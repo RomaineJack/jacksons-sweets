@@ -569,7 +569,7 @@
 
 
         <section class="dashboard-panel dashboard-view" data-dashboard-section="calendar" id="orderCalendarSection">
-           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><div class="finance-actions"><button type="button" id="addCalendarOrder" class="button primary-button">Add Order</button><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div></div>
+           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><div class="finance-actions"><button type="button" id="addCalendarOrder" class="button primary-button" onclick="var m=document.getElementById('calendarOrderModal');if(m){m.classList.add('active');m.style.display='flex';var d=document.getElementById('calendarOrderDate'),c=document.getElementById('calDate');if(d&amp;&amp;c&amp;&amp;c.value)d.value=c.value;var name=document.getElementById('calendarOrderCustomer');if(name)name.focus();}">Add Order</button><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div></div>
            <div class="calendar-toolbar">
              <div class="calendar-controls"><button type="button" id="calPrev">Previous</button><button type="button" id="calToday">Today</button><button type="button" id="calNext">Next</button></div>
              <label>Jump to date <input type="date" id="calDate" aria-label="Jump to date"></label>
@@ -1070,7 +1070,97 @@
 
     <script src="js/admin.js"></script>
     <script src="js/business-dashboard.js?v=20261207c"></script>
-    <script src="js/calendar-order-entry.js?v=20261207c"></script>
+    <script>
+/* Calendar Add Order. Independent from trends and other dashboard controls. */
+(function () {
+ "use strict";
+ function setup() {
+  const get=id=>document.getElementById(id);
+  const openButton=get("addCalendarOrder");
+  const modal=get("calendarOrderModal");
+  const form=get("calendarOrderForm");
+  const closeButton=get("calendarOrderClose");
+  const saveButton=get("calendarOrderSave");
+  const message=get("calendarOrderMessage");
+  if(!openButton||!modal||!form||!closeButton||!saveButton||!message){
+   console.error("Calendar order controls could not be initialized.");
+   return;
+  }
+  if(openButton.dataset.calendarReady==="true")return;
+  openButton.dataset.calendarReady="true";
+  const today=()=>{
+   const parts=new Intl.DateTimeFormat("en-US",{
+    timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"
+   }).formatToParts(new Date());
+   const value=type=>parts.find(part=>part.type===type).value;
+   return value("year")+"-"+value("month")+"-"+value("day");
+  };
+  function show() {
+   form.reset();
+   const selectedDate=get("calDate")?.value;
+   get("calendarOrderDate").value=selectedDate||today();
+   get("calendarOrderDuration").value="30";
+   message.textContent="";
+   modal.classList.add("active");
+   get("calendarOrderCustomer").focus();
+  }
+  function close() {modal.classList.remove("active");modal.style.display="";openButton.focus();}
+  // Add Order opens directly from its HTML button as a safe fallback.
+  closeButton.addEventListener("click",close);
+  modal.addEventListener("click",event=>{if(event.target===modal)close();});
+  modal.addEventListener("keydown",event=>{
+   if(event.key==="Escape"){event.preventDefault();close();}
+  });
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();
+   if(!form.reportValidity())return;
+   const customer=get("calendarOrderCustomer").value.trim();
+   const date=get("calendarOrderDate").value;
+   const quantity=Number(get("calendarOrderQuantity").value);
+   const start=get("calendarOrderTime").value||null;
+   const duration=start?Number(get("calendarOrderDuration").value):null;
+   if(!customer||!date||!Number.isInteger(quantity)||quantity<1||
+    (start&&(!Number.isInteger(duration)||duration<1||duration>1440))){
+    message.textContent="Enter a valid customer name, date, quantity and duration.";
+    return;
+   }
+   if(typeof supabaseClient==="undefined"){
+    message.textContent="The database connection is unavailable. Refresh the dashboard and try again.";
+    return;
+   }
+   saveButton.disabled=true;
+   saveButton.textContent="Saving...";
+   message.textContent="Saving your order...";
+   try {
+    const {data,error}=await supabaseClient.rpc("create_calendar_custom_order",{
+     p_customer_name:customer,
+     p_phone:get("calendarOrderPhone").value.trim(),
+     p_email:get("calendarOrderEmail").value.trim(),
+     p_quantity:quantity,
+     p_flavor:get("calendarOrderFlavor").value.trim(),
+     p_notes:get("calendarOrderNotes").value.trim(),
+     p_date:date,
+     p_time:start,
+     p_duration:duration,
+     p_fulfillment:get("calendarOrderFulfillment").value
+    });
+    if(error)throw error;
+    close();
+    document.dispatchEvent(new CustomEvent("jacksons:calendar-order-added",{detail:{id:data,date}}));
+   } catch(error) {
+    console.error("Unable to add calendar order:",error);
+    message.textContent=error?.message||"Unable to save this order. Check the form and retry.";
+   } finally {
+    saveButton.disabled=false;
+    saveButton.textContent="Add Order";
+   }
+  });
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup,{once:true});
+ else setup();
+})();
+
+    </script>
 
 
 </body>
