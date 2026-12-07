@@ -134,6 +134,8 @@
                 </button>
 
 
+                <button class="dashboard-nav-link" type="button" data-section="calendar">Order Calendar</button>
+                <button class="dashboard-nav-link" type="button" data-section="trends">Business Trends</button>
             </nav>
 
 
@@ -262,8 +264,14 @@
 
 
             </section>
-
-
+            <section class="dashboard-view finance-overview" data-dashboard-section="overview">
+              <div class="finance-stat-grid">
+                <article class="dashboard-stat-card"><span>Revenue Received</span><strong id="receivedRevenue">$0.00</strong></article>
+                <article class="dashboard-stat-card"><span>Recorded Expenses</span><strong id="recordedExpenses">$0.00</strong></article>
+                <article class="dashboard-stat-card"><span>Difference Before Taxes</span><strong id="beforeTaxDifference">$0.00</strong></article>
+              </div>
+              <p class="finance-note">Only recorded payments count as revenue. Refunds are deducted. Unpaid orders do not count.</p>
+            </section>
 
             <!-- =================================
                  CUSTOM ORDERS
@@ -560,6 +568,27 @@
             </section>
 
 
+        <section class="dashboard-panel dashboard-view" data-dashboard-section="calendar" id="orderCalendarSection">
+           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div></div>
+           <div class="calendar-toolbar">
+             <div class="calendar-controls"><button type="button" id="calPrev">Previous</button><button type="button" id="calToday">Today</button><button type="button" id="calNext">Next</button></div>
+             <label>Jump to date <input type="date" id="calDate" aria-label="Jump to date"></label>
+             <select id="calView" aria-label="Calendar view"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option><option value="agenda">Agenda</option></select>
+           </div>
+           <h3 id="calPeriod"></h3><div class="calendar-surface" id="calendarSurface"><p>Loading appointments...</p></div>
+           <p class="finance-note">Times are shown in Eastern time. Date-only orders show Time not set. An appointment opens the original order.</p>
+         </section>
+         <section class="dashboard-panel dashboard-view" data-dashboard-section="trends" id="businessTrendsSection">
+           <div class="dashboard-section-header"><div><p class="eyebrow">Business performance</p><h2>Business Trends</h2></div>
+             <label>Period <select id="trendRange"><option value="3">3 months</option><option value="6" selected>6 months</option><option value="12">12 months</option></select></label>
+           </div>
+           <h3>Revenue Received vs Expenses</h3><div id="trendMoney" class="trend-chart"></div>
+           <h3>Orders by Status</h3><div id="trendOrders" class="trend-chart"></div>
+           <h3>Flavors by Quantity</h3><div id="trendFlavors" class="trend-chart"></div>
+           <h3>Transactions and Costs</h3><div class="finance-actions">
+             <button type="button" id="addExpense" class="button primary-button">Record Expense</button>
+           </div><div id="financeTransactions"></div>
+         </section>
         </main>
 
 
@@ -940,6 +969,35 @@
 
 
 
+    <div id="scheduleModal" class="dashboard-modal" role="dialog" aria-modal="true" aria-label="Schedule order">
+      <div class="dashboard-modal-card calendar-modal-card">
+        <button type="button" id="scheduleClose" class="dashboard-modal-close" aria-label="Close">×</button>
+        <h2 id="scheduleHeading">Schedule Order</h2><p id="scheduleOrderInfo"></p>
+        <form id="scheduleForm">
+          <label>Pickup or Delivery <select id="scheduleFulfillment"><option value="pickup">Pickup</option><option value="delivery">Delivery</option></select></label>
+          <label>Scheduled Date <input type="date" id="scheduleDate" required></label>
+          <label>Start Time (optional for older orders) <input type="time" id="scheduleTime"></label>
+          <label>Duration in Minutes <input type="number" id="scheduleDuration" min="1" max="1440" value="30"></label>
+          <div class="finance-actions"><button type="submit" class="button primary-button">Confirm or Reschedule</button><button type="button" id="scheduleCancel">Cancel Appointment</button></div>
+          <p id="scheduleMessage" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+    <div id="moneyModal" class="dashboard-modal" role="dialog" aria-modal="true" aria-label="Record finances">
+      <div class="dashboard-modal-card calendar-modal-card">
+        <button type="button" id="moneyClose" class="dashboard-modal-close" aria-label="Close">×</button>
+        <h2 id="moneyHeading">Record Payment</h2>
+        <form id="moneyForm">
+          <div id="moneyOrderFields"><label>Agreed Order Total <input id="orderAgreedTotal" type="number" min="0" step="0.01" placeholder="Optional until agreed"></label>
+          <p id="orderBalance"></p><label>Transaction Type <select id="moneyKind"><option value="payment">Payment Received</option><option value="refund">Refund Given</option></select></label></div>
+          <div id="moneyExpenseFields" hidden><label>Category <input id="expenseCategory" placeholder="Supplies, ingredients, packaging"></label></div>
+          <label>Amount <input id="moneyAmount" type="number" min="0.01" step="0.01" required></label>
+          <label>Date <input id="moneyDate" type="date" required></label>
+          <label>Note (optional) <textarea id="moneyNote" rows="2"></textarea></label>
+          <button type="submit" class="button primary-button">Save Record</button><p id="moneyMessage" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
     <!-- =================================
          SCRIPTS
     ================================== -->
@@ -949,6 +1007,7 @@
     <script src="js/supabase.js"></script>
 
     <script src="js/admin.js"></script>
+    <script src="js/business-dashboard.js"></script>
 
 
 </body>
