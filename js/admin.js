@@ -1890,6 +1890,8 @@ async function loadPreorderOrders() {
                         <div
                             class="order-actions"
                         >
+                            <button class="order-schedule-button" type="button" data-kind="preorder" data-id="${order.id}">Schedule</button>
+                            <button class="order-money-button" type="button" data-kind="preorder" data-id="${order.id}">Payments</button>
 
                             <select
                                 class="preorder-order-status"
