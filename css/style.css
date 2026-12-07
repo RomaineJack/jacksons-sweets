@@ -3737,3 +3737,12 @@ body .lightbox.gallery-experience-open img { max-height: 78vh; }
 .dashboard-modal.active { display:flex; }
 .calendar-modal-card { max-height:90vh; overflow:auto; }
 @media(max-width:650px) { .finance-stat-grid { grid-template-columns:1fr; }.calendar-month { grid-template-columns:repeat(7,minmax(115px,1fr)); }.calendar-toolbar { align-items:stretch; }.calendar-controls { width:100%; justify-content:space-between; }.calendar-modal-card { padding:24px 18px; } .trend-table { min-width:420px; } }
+
+/* Compact mobile calendar while preserving seven day columns and horizontal scrolling */
+@media (max-width:650px) {
+ .calendar-month { grid-template-columns:repeat(7,minmax(76px,1fr)); }
+ .calendar-cell { min-height:84px; padding:6px; }
+ .calendar-date-label { font-size:11px; line-height:1.3; }
+ .calendar-appointment { font-size:10px; padding:4px; }
+ .dashboard-panel[data-dashboard-section="calendar"] { overflow:hidden; }
+}
