@@ -33,6 +33,9 @@ async function load() {
   console.error("Dashboard finance/calendar loading error",error);
   $("calendarSurface").textContent="Unable to load calendar information. Please refresh.";
   $("trendMoney").textContent="Unable to load business trends.";
+  ["receivedRevenue","recordedExpenses","beforeTaxDifference"].forEach(id=>$(id).textContent="Unavailable");
+  $("trendOrders").textContent="Unable to load order trends.";
+  $("trendFlavors").textContent="Unable to load flavor totals.";
  }
 }
 function record(kind,id){return orders[kind]?.find(o=>String(o.id)===String(id));}
