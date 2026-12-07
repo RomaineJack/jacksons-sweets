@@ -61,7 +61,7 @@ function openOriginal(kind,id){
  let selector=kind==="custom"?'.order-card[data-order-id="'+id+'"]':'.preorder-order-status[data-id="'+id+'"]';
  let element=document.querySelector(selector);
  if(element?.closest(".order-card"))element=element.closest(".order-card");
- if(element?.closest(".dashboard-preorder-order-card"))element=element.closest(".dashboard-preorder-order-card");
+ if(element?.closest(".order-card"))element=element.closest(".order-card");
  if(element){element.scrollIntoView({behavior:"smooth",block:"center"});element.style.outline="3px solid #f72585";setTimeout(()=>element.style.outline="",2500);}
 }
 function renderCalendar(){
@@ -215,7 +215,7 @@ function openMoney(kind,id){
  $("moneyExpenseFields").hidden=true;$("moneyOrderFields").hidden=false;
  const total=totalFor(kind,id);
  $("orderAgreedTotal").value=total===null?"":total;
- $("moneyKind").value="payment";$("moneyAmount").value="";$("moneyDate").value=dateInET();$("moneyNote").value="";$("moneyMessage").textContent="";
+ $("moneyKind").value="payment";$("moneyAmount").value="";$("moneyDate").value="";$("moneyNote").value="";$("moneyMessage").textContent="";
  updateBalance();modal($("moneyModal"),true);
 }
 $("orderAgreedTotal").addEventListener("input",updateBalance);
@@ -225,7 +225,7 @@ $("addExpense").addEventListener("click",()=>{
  moneyOrder=null;expenseMode=true;
  $("moneyHeading").textContent="Record Business Expense";
  $("moneyOrderFields").hidden=true;$("moneyExpenseFields").hidden=false;
- $("expenseCategory").value="";$("moneyAmount").value="";$("moneyDate").value=dateInET();$("moneyNote").value="";$("moneyMessage").textContent="";
+ $("expenseCategory").value="";$("moneyAmount").value="";$("moneyDate").value="";$("moneyNote").value="";$("moneyMessage").textContent="";
  modal($("moneyModal"),true);
 });
 $("moneyForm").addEventListener("submit",async e=>{
@@ -267,7 +267,14 @@ function renderOverview(){
  $("recordedExpenses").textContent=money(spent);
  $("beforeTaxDifference").textContent=money(received-spent);
 }
-function monthKey(date){return String(date||"").slice(0,7);}
+function monthKey(date){
+ const raw=String(date||"");
+ if(raw.includes("T")){
+   const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit"}).formatToParts(new Date(raw));
+   return parts.find(p=>p.type==="year").value+"-"+parts.find(p=>p.type==="month").value;
+ }
+ return raw.slice(0,7);
+}
 function monthsAgo(n){const now=dateInET().slice(0,7)+"-01";return Array.from({length:n},(_,i)=>addMonths(now,i-n+1).slice(0,7));}
 function renderTable(container,headers,rows){
  container.replaceChildren();
