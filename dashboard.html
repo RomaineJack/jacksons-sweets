@@ -585,7 +585,8 @@
            <h3>Revenue Received vs Expenses</h3><div id="trendMoney" class="trend-chart"></div>
            <h3>Orders by Status</h3><div id="trendOrders" class="trend-chart"></div>
            <h3>Completed Cakesicles by Flavor</h3><div id="trendFlavors" class="trend-chart"></div>
-           <h3>Transactions and Costs</h3><div class="finance-actions">
+           <h3>Sales and Transactions</h3><div class="finance-actions">
+             <button type="button" id="addOfflineSale" class="button primary-button">Record In-Person Sale</button>
              <button type="button" id="addExpense" class="button primary-button">Record Expense</button>
            </div><div id="financeTransactions"></div>
          </section>
@@ -995,6 +996,25 @@
           <label>Date <input id="moneyDate" type="date" required></label>
           <label>Note (optional) <textarea id="moneyNote" rows="2"></textarea></label>
           <button type="submit" class="button primary-button">Save Record</button><p id="moneyMessage" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+    <div id="offlineSaleModal" class="dashboard-modal" role="dialog" aria-modal="true" aria-label="Record in-person sale">
+      <div class="dashboard-modal-card calendar-modal-card">
+        <button type="button" class="dashboard-modal-close" id="offlineSaleClose" aria-label="Close">×</button>
+        <h2>Record In-Person Sale</h2>
+        <p class="finance-note">For markets, pop-ups and sales outside the website. Record only money actually collected. Each entry is a separate sale or batch total, so do not also enter the same payment under an online order.</p>
+        <form id="offlineSaleForm">
+          <label>Sale Date <input type="date" id="offlineSoldOn" required></label>
+          <label>Sale Type <select id="offlineSource"><option>Market</option><option>Pop-up</option><option>In-person</option><option>Other</option></select></label>
+          <label>Event or Location (optional) <input type="text" id="offlineEvent" maxlength="160" placeholder="Saturday market"></label>
+          <label>Flavor or Product <input type="text" id="offlineFlavor" maxlength="160" placeholder="Vanilla cakesicles, assorted or multiple flavors"></label>
+          <label>Quantity Sold <input type="number" id="offlineQuantity" min="1" step="1" required></label>
+          <label>Total Received ($) <input type="number" id="offlineAmount" min="0" step="0.01" required></label>
+          <label>Payment Method <select id="offlineMethod"><option>Cash</option><option>Card</option><option>Cash App</option><option>Apple Pay</option><option>Venmo</option><option>Zelle</option><option>Other</option></select></label>
+          <label>Notes (optional) <textarea id="offlineNotes" rows="2"></textarea></label>
+          <button type="submit" class="button primary-button" id="offlineSubmit">Save Sale</button>
+          <p id="offlineSaleMessage" aria-live="polite"></p>
         </form>
       </div>
     </div>
