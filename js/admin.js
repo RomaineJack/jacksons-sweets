@@ -641,7 +641,8 @@ async function loadCustomOrders() {
 
 
                         <div class="order-actions">
-
+                            <button class="order-schedule-button" type="button" data-kind="custom" data-id="${order.id}">Schedule</button>
+                            <button class="order-money-button" type="button" data-kind="custom" data-id="${order.id}">Payments</button>
                             <select
                                 class="order-status-select"
                                 data-order-id="${order.id}"
