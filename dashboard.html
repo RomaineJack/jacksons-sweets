@@ -569,14 +569,14 @@
 
 
         <section class="dashboard-panel dashboard-view" data-dashboard-section="calendar" id="orderCalendarSection">
-           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div></div>
+           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div>
            <div class="calendar-toolbar">
              <div class="calendar-controls"><button type="button" id="calPrev">Previous</button><button type="button" id="calToday">Today</button><button type="button" id="calNext">Next</button></div>
              <label>Jump to date <input type="date" id="calDate" aria-label="Jump to date"></label>
              <select id="calView" aria-label="Calendar view"><option value="month">Month</option><option value="week">Week</option><option value="day">Day</option><option value="agenda">Agenda</option></select>
            </div>
            <h3 id="calPeriod"></h3><div class="calendar-surface" id="calendarSurface"><p>Loading appointments...</p></div>
-           <p class="finance-note">Times are shown in Eastern time. Date-only orders show Time not set. An appointment opens the original order.</p>
+           <p class="finance-note">Times are shown in Eastern time. Date-only orders show Time not set. Tap a customer appointment to open the order or a manual event to edit it.</p>
          </section>
          <section class="dashboard-panel dashboard-view" data-dashboard-section="trends" id="businessTrendsSection">
            <div class="dashboard-section-header"><div><p class="eyebrow">Business performance</p><h2>Business Trends</h2></div>
@@ -1015,6 +1015,26 @@
           <label>Notes (optional) <textarea id="offlineNotes" rows="2"></textarea></label>
           <button type="submit" class="button primary-button" id="offlineSubmit">Save Sale</button>
           <p id="offlineSaleMessage" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+    <div id="manualEventModal" class="dashboard-modal" role="dialog" aria-modal="true" aria-label="Calendar event editor">
+      <div class="dashboard-modal-card calendar-modal-card">
+        <button type="button" id="manualEventClose" class="dashboard-modal-close" aria-label="Close event editor">×</button>
+        <h2 id="manualEventHeading">Add Calendar Event</h2>
+        <form id="manualEventForm">
+          <label>Event Name <input id="manualEventTitle" type="text" maxlength="180" required placeholder="Saturday Market, Prep Time, Delivery Run"></label>
+          <label>Type <select id="manualEventCategory"><option>Market</option><option>Pop-up</option><option>Preparation</option><option>Delivery</option><option>Personal</option><option>Other</option></select></label>
+          <label>Date <input type="date" id="manualEventDate" required></label>
+          <label>Start Time (optional) <input type="time" id="manualEventStart"></label>
+          <label>Duration (minutes) <input type="number" id="manualEventDuration" min="1" max="1440" value="60"></label>
+          <p class="finance-note">If no start time is entered, this event will show Time not set and will not reserve a time slot. Timed events block conflicting bookings.</p>
+          <label>Notes (optional) <textarea id="manualEventNotes" rows="3" placeholder="Location, setup details, supplies needed"></textarea></label>
+          <div class="finance-actions">
+            <button type="submit" class="button primary-button" id="saveManualEvent">Save Event</button>
+            <button type="button" id="deleteManualEvent" hidden>Delete Event</button>
+          </div>
+          <p id="manualEventMessage" aria-live="polite"></p>
         </form>
       </div>
     </div>
