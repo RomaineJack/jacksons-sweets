@@ -18,16 +18,16 @@ const cleanTime=v=>v?String(v).slice(0,5):"";
 const displayTime=v=>v?new Date("2000-01-01T"+cleanTime(v)+":00").toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"Time not set";
 const showError=(area,error)=>{console.error(error);area.textContent=error?.message||String(error);};
 const fetchRows=async(table)=>{const {data,error}=await supabaseClient.from(table).select("*");if(error)throw error;return data||[];};
-let orders={custom:[],preorder:[]}, appointments=[],financials=[],payments=[],expenses=[],offlineSales=[];
+let orders={custom:[],preorder:[]}, appointments=[],financials=[],payments=[],expenses=[],offlineSales=[],manualEvents=[];
 let focus=dateInET(),view="month",selected=null,moneyOrder=null, expenseMode=false;
 
 async function load() {
  try {
-  const [custom,preorder,appt,totals,paid,spending,offline]=await Promise.all([
+  const [custom,preorder,appt,totals,paid,spending,offline,events]=await Promise.all([
     fetchRows("custom_orders"),fetchRows("preorder_orders"),fetchRows("order_appointments"),
-    fetchRows("order_financials"),fetchRows("order_payments"),fetchRows("business_expenses"),fetchRows("offline_sales")
+    fetchRows("order_financials"),fetchRows("order_payments"),fetchRows("business_expenses"),fetchRows("offline_sales"),fetchRows("manual_calendar_events")
   ]);
-  orders={custom,preorder};appointments=appt;financials=totals;payments=paid;expenses=spending;offlineSales=offline;
+  orders={custom,preorder};appointments=appt;financials=totals;payments=paid;expenses=spending;offlineSales=offline;manualEvents=events;
   renderCalendar();renderOverview();renderTrends();renderTransactions();
  } catch(error) {
   console.error("Dashboard finance/calendar loading error",error);
@@ -53,6 +53,13 @@ function activeAppointments(){
 }
 function buttonFor(a){
  const b=document.createElement("button");b.type="button";b.className="calendar-appointment";
+ if(a.manual){
+  b.classList.add("calendar-manual-event");
+  b.textContent=(a.start_time?displayTime(a.start_time):"Time not set")+" | "+a.title+" | "+a.category;
+  b.title="Edit "+a.title;
+  b.addEventListener("click",()=>openManualEvent(a.id));
+  return b;
+ }
  b.textContent=orderLabel(a);
  b.title=(a.order_kind==="custom"?"Order ":"Preorder ")+"#"+a.order_id;
  b.addEventListener("click",()=>openOriginal(a.order_kind,a.order_id));
@@ -70,7 +77,7 @@ function openOriginal(kind,id){
 function renderCalendar(){
  const box=$("calendarSurface");if(!box)return;
  box.replaceChildren();
- const list=activeAppointments();
+ const list=[...activeAppointments(),...manualEvents.filter(e=>e.state==="active").map(e=>({manual:true,id:e.id,scheduled_date:e.event_date,start_time:e.start_time,duration_minutes:e.duration_minutes,title:e.title,category:e.category,notes:e.notes}))];
  let from,to;
  if(view==="month"){
   const first=focus.slice(0,7)+"-01";
@@ -111,6 +118,67 @@ function renderCalendar(){
   else box.append(grid);
  }
 }
+// Standalone business events remain separate from customer orders.
+let editingManualEventId=null;
+function openManualEvent(id){
+ const existing=id==null?null:manualEvents.find(e=>String(e.id)===String(id));
+ editingManualEventId=existing?.id??null;
+ $("manualEventHeading").textContent=existing?"Edit Calendar Event":"Add Calendar Event";
+ $("manualEventForm").reset();
+ $("manualEventTitle").value=existing?.title||"";
+ $("manualEventCategory").value=existing?.category||"Other";
+ $("manualEventDate").value=existing?.event_date||focus||dateInET();
+ $("manualEventStart").value=cleanTime(existing?.start_time);
+ $("manualEventDuration").value=existing?.duration_minutes||60;
+ $("manualEventNotes").value=existing?.notes||"";
+ $("deleteManualEvent").hidden=!existing;
+ $("manualEventMessage").textContent="";
+ $("manualEventModal").classList.add("active");
+ $("manualEventTitle").focus();
+}
+$("addManualEvent").addEventListener("click",()=>openManualEvent(null));
+$("manualEventClose").addEventListener("click",()=>$("manualEventModal").classList.remove("active"));
+$("manualEventModal").addEventListener("click",event=>{
+ if(event.target===$("manualEventModal"))$("manualEventModal").classList.remove("active");
+});
+$("manualEventForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const title=$("manualEventTitle").value.trim();
+ const date=$("manualEventDate").value;
+ const start=$("manualEventStart").value||null;
+ const duration=start?Number($("manualEventDuration").value):null;
+ if(!title||!date||(start&&(!Number.isInteger(duration)||duration<1||duration>1440))){
+  $("manualEventMessage").textContent="Enter an event name, date and valid time duration.";
+  return;
+ }
+ const payload={
+  title,category:$("manualEventCategory").value,event_date:date,
+  start_time:start,duration_minutes:duration,notes:$("manualEventNotes").value.trim()||null,
+  state:"active"
+ };
+ const save=$("saveManualEvent");save.disabled=true;
+ try{
+  const result=editingManualEventId===null
+   ? await supabaseClient.from("manual_calendar_events").insert(payload)
+   : await supabaseClient.from("manual_calendar_events").update(payload).eq("id",editingManualEventId);
+  if(result.error)throw result.error;
+  $("manualEventModal").classList.remove("active");
+  focus=date;
+  await load();
+ }catch(error){showError($("manualEventMessage"),error);}
+ finally{save.disabled=false;}
+});
+$("deleteManualEvent").addEventListener("click",async()=>{
+ if(editingManualEventId===null||!window.confirm("Delete this calendar event?"))return;
+ const button=$("deleteManualEvent");button.disabled=true;
+ try{
+  const {error}=await supabaseClient.from("manual_calendar_events").delete().eq("id",editingManualEventId);
+  if(error)throw error;
+  $("manualEventModal").classList.remove("active");editingManualEventId=null;
+  await load();
+ }catch(error){showError($("manualEventMessage"),error);}
+ finally{button.disabled=false;}
+});
 $("calToday").addEventListener("click",()=>{focus=dateInET();renderCalendar();});
 $("calPrev").addEventListener("click",()=>{focus=view==="month"?addMonths(focus,-1):addDays(focus,view==="week"?-7:view==="agenda"?-30:-1);renderCalendar();});
 $("calNext").addEventListener("click",()=>{focus=view==="month"?addMonths(focus,1):addDays(focus,view==="week"?7:view==="agenda"?30:1);renderCalendar();});
