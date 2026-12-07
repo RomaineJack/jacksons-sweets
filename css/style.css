@@ -3767,3 +3767,7 @@ body .lightbox.gallery-experience-open img { max-height: 78vh; }
 /* Direct calendar order entry */
 #calendarOrderModal .calendar-modal-card { width:min(560px,100%); }
 #calendarOrderMessage:not(:empty) { color:#a43e60; }
+
+/* Native link opens the Add Order form, even when dashboard JavaScript fails. */
+#calendarOrderModal:target { display:flex; }
+#calendarOrderModal { scroll-margin-top:0; }
