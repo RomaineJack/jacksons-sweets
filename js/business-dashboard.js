@@ -118,6 +118,53 @@ function renderCalendar(){
   else box.append(grid);
  }
 }
+// Calendar orders are saved to the existing custom order table, not a duplicate.
+const calendarOrderModal=$("calendarOrderModal");
+$("addCalendarOrder").addEventListener("click",()=>{
+ $("calendarOrderForm").reset();
+ $("calendarOrderDate").value=focus||dateInET();
+ $("calendarOrderDuration").value="30";
+ $("calendarOrderMessage").textContent="";
+ calendarOrderModal.classList.add("active");
+ $("calendarOrderCustomer").focus();
+});
+$("calendarOrderClose").addEventListener("click",()=>calendarOrderModal.classList.remove("active"));
+calendarOrderModal.addEventListener("click",e=>{if(e.target===calendarOrderModal)calendarOrderModal.classList.remove("active");});
+$("calendarOrderForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=$("calendarOrderSave");
+ const customer=$("calendarOrderCustomer").value.trim();
+ const date=$("calendarOrderDate").value;
+ const quantity=Number($("calendarOrderQuantity").value);
+ const time=$("calendarOrderTime").value||null;
+ const duration=time?Number($("calendarOrderDuration").value):null;
+ if(!customer||!date||!Number.isInteger(quantity)||quantity<1||
+    (time&&(!Number.isInteger(duration)||duration<1||duration>1440))){
+  $("calendarOrderMessage").textContent="Enter a customer name, date, valid quantity and valid duration.";
+  return;
+ }
+ button.disabled=true;
+ try {
+  const {data,error}=await supabaseClient.rpc("create_calendar_custom_order",{
+   p_customer_name:customer,
+   p_phone:$("calendarOrderPhone").value.trim(),
+   p_email:$("calendarOrderEmail").value.trim(),
+   p_quantity:quantity,
+   p_flavor:$("calendarOrderFlavor").value.trim(),
+   p_notes:$("calendarOrderNotes").value.trim(),
+   p_date:date,
+   p_time:time,
+   p_duration:duration,
+   p_fulfillment:$("calendarOrderFulfillment").value
+  });
+  if(error)throw error;
+  calendarOrderModal.classList.remove("active");
+  focus=date;
+  await refreshOrders();
+  await load();
+ }catch(error){showError($("calendarOrderMessage"),error);}
+ finally{button.disabled=false;}
+});
 // Standalone business events remain separate from customer orders.
 let editingManualEventId=null;
 function openManualEvent(id){
