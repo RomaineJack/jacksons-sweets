@@ -40,7 +40,14 @@ function apptFor(kind,id){return appointments.find(a=>a.order_kind===kind&&Strin
 function orderName(a){return text(record(a.order_kind,a.order_id)?.customer_name,"Customer");}
 function orderSize(a){const o=record(a.order_kind,a.order_id);return o?text(o.quantity)+" cakesicles":"";}
 function orderLabel(a){const tm=a.start_time?displayTime(a.start_time):"Time not set";return tm+" | "+orderName(a)+" | "+orderSize(a)+" | "+a.fulfillment;}
-function activeAppointments(){return appointments.filter(a=>a.state!=="canceled");}
+function activeAppointments(){
+ const scheduled=appointments.filter(a=>a.state!=="canceled");
+ const legacy=orders.custom.filter(o=>["confirmed","completed"].includes(o.status)&&o.event_date&&!apptFor("custom",o.id)).map(o=>({
+  order_kind:"custom",order_id:o.id,scheduled_date:o.event_date,start_time:null,
+  fulfillment:"Event date, pickup time unconfirmed",state:o.status,legacy:true
+ }));
+ return [...scheduled,...legacy];
+}
 function buttonFor(a){
  const b=document.createElement("button");b.type="button";b.className="calendar-appointment";
  b.textContent=orderLabel(a);
@@ -163,12 +170,12 @@ document.addEventListener("change",async e=>{
   e.stopImmediatePropagation();el.value=current.status;openSchedule(kind,id);return;
  }
  const ap=apptFor(kind,id);
- if(ap&&(value==="declined"||value==="completed")){
+ if(ap&&(value==="declined"||value==="cancelled"||value==="completed")){
   e.stopImmediatePropagation();el.disabled=true;
   const {error}=await supabaseClient.rpc("save_order_appointment",{
    p_kind:kind,p_order_id:Number(id),p_date:ap.scheduled_date,p_time:cleanTime(ap.start_time)||null,
    p_duration:ap.duration_minutes,p_fulfillment:ap.fulfillment,
-   p_state:value==="declined"?"canceled":"completed"
+   p_state:(value==="declined"||value==="cancelled")?"canceled":"completed"
   });
   if(error){alert(error.message);el.disabled=false;el.value=current.status;return;}
   await refreshOrders();await load();return;
