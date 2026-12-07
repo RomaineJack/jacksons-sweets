@@ -569,7 +569,7 @@
 
 
         <section class="dashboard-panel dashboard-view" data-dashboard-section="calendar" id="orderCalendarSection">
-           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div>
+           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><div class="finance-actions"><button type="button" id="addCalendarOrder" class="button primary-button">Add Order</button><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div></div>
            <div class="calendar-toolbar">
              <div class="calendar-controls"><button type="button" id="calPrev">Previous</button><button type="button" id="calToday">Today</button><button type="button" id="calNext">Next</button></div>
              <label>Jump to date <input type="date" id="calDate" aria-label="Jump to date"></label>
@@ -1035,6 +1035,28 @@
             <button type="button" id="deleteManualEvent" hidden>Delete Event</button>
           </div>
           <p id="manualEventMessage" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+    <div id="calendarOrderModal" class="dashboard-modal" role="dialog" aria-modal="true" aria-label="Add customer order">
+      <div class="dashboard-modal-card calendar-modal-card">
+        <button type="button" id="calendarOrderClose" class="dashboard-modal-close" aria-label="Close">×</button>
+        <h2>Add Order to Calendar</h2>
+        <p class="finance-note">Create a real order in the existing Orders list. You can add multiple orders on any date. Different pickup or delivery times can be booked on the same day.</p>
+        <form id="calendarOrderForm">
+          <label>Customer Name <input type="text" id="calendarOrderCustomer" maxlength="160" required></label>
+          <label>Phone (optional) <input type="tel" id="calendarOrderPhone"></label>
+          <label>Email (optional) <input type="email" id="calendarOrderEmail"></label>
+          <label>Quantity <input type="number" id="calendarOrderQuantity" min="1" step="1" required></label>
+          <label>Flavor or Assortment <input type="text" id="calendarOrderFlavor" placeholder="Vanilla, mixed dozen, etc."></label>
+          <label>Pickup or Delivery <select id="calendarOrderFulfillment"><option value="pickup">Pickup</option><option value="delivery">Delivery</option></select></label>
+          <label>Date <input type="date" id="calendarOrderDate" required></label>
+          <label>Start Time (optional) <input type="time" id="calendarOrderTime"></label>
+          <label>Duration (minutes) <input type="number" id="calendarOrderDuration" min="1" max="1440" value="30"></label>
+          <p class="finance-note">An order without a time appears as Time not set. If you provide a time, only overlapping time windows are blocked, not other orders on the same date.</p>
+          <label>Order Notes (optional) <textarea id="calendarOrderNotes" rows="3" placeholder="Design, decorations, delivery details"></textarea></label>
+          <button type="submit" id="calendarOrderSave" class="button primary-button">Add Order</button>
+          <p id="calendarOrderMessage" aria-live="polite"></p>
         </form>
       </div>
     </div>
