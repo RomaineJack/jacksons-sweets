@@ -3746,3 +3746,7 @@ body .lightbox.gallery-experience-open img { max-height: 78vh; }
  .calendar-appointment { font-size:10px; padding:4px; }
  .dashboard-panel[data-dashboard-section="calendar"] { overflow:hidden; }
 }
+
+/* Sales entry remains part of the existing private dashboard styling. */
+#offlineSaleModal .dashboard-modal-card { width:min(560px,100%); }
+#offlineSaleModal .finance-note { line-height:1.5; }
