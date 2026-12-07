@@ -18,16 +18,16 @@ const cleanTime=v=>v?String(v).slice(0,5):"";
 const displayTime=v=>v?new Date("2000-01-01T"+cleanTime(v)+":00").toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"Time not set";
 const showError=(area,error)=>{console.error(error);area.textContent=error?.message||String(error);};
 const fetchRows=async(table)=>{const {data,error}=await supabaseClient.from(table).select("*");if(error)throw error;return data||[];};
-let orders={custom:[],preorder:[]}, appointments=[],financials=[],payments=[],expenses=[];
+let orders={custom:[],preorder:[]}, appointments=[],financials=[],payments=[],expenses=[],offlineSales=[];
 let focus=dateInET(),view="month",selected=null,moneyOrder=null, expenseMode=false;
 
 async function load() {
  try {
-  const [custom,preorder,appt,totals,paid,spending]=await Promise.all([
+  const [custom,preorder,appt,totals,paid,spending,offline]=await Promise.all([
     fetchRows("custom_orders"),fetchRows("preorder_orders"),fetchRows("order_appointments"),
-    fetchRows("order_financials"),fetchRows("order_payments"),fetchRows("business_expenses")
+    fetchRows("order_financials"),fetchRows("order_payments"),fetchRows("business_expenses"),fetchRows("offline_sales")
   ]);
-  orders={custom,preorder};appointments=appt;financials=totals;payments=paid;expenses=spending;
+  orders={custom,preorder};appointments=appt;financials=totals;payments=paid;expenses=spending;offlineSales=offline;
   renderCalendar();renderOverview();renderTrends();renderTransactions();
  } catch(error) {
   console.error("Dashboard finance/calendar loading error",error);
@@ -264,7 +264,7 @@ $("moneyForm").addEventListener("submit",async e=>{
  finally{submit.disabled=false;}
 });
 function renderOverview(){
- let received=payments.reduce((s,p)=>s+Number(p.amount)*(p.kind==="refund"?-1:1),0);
+ let received=payments.reduce((s,p)=>s+Number(p.amount)*(p.kind==="refund"?-1:1),0) + offlineSales.reduce((s,p)=>s+Number(p.amount_received),0);
  let spent=expenses.reduce((s,e)=>s+Number(e.amount),0);
  $("receivedRevenue").textContent=money(received);
  $("recordedExpenses").textContent=money(spent);
@@ -296,7 +296,7 @@ function barPair(a,b,max){
 function renderTrends(){
  const months=monthsAgo(Number($("trendRange").value));const allowed=new Set(months);
  const finance=months.map(m=>{
-  const rev=payments.filter(p=>monthKey(p.paid_on)===m).reduce((s,p)=>s+Number(p.amount)*(p.kind==="refund"?-1:1),0);
+  const rev=payments.filter(p=>monthKey(p.paid_on)===m).reduce((s,p)=>s+Number(p.amount)*(p.kind==="refund"?-1:1),0) + offlineSales.filter(s=>monthKey(s.sold_on)===m).reduce((a,s)=>a+Number(s.amount_received),0);
   const exp=expenses.filter(x=>monthKey(x.expense_date)===m).reduce((s,x)=>s+Number(x.amount),0);
   return {m,rev,exp};
  });
@@ -319,6 +319,10 @@ function renderTrends(){
   const key=String(o.flavor).replace(/-/g," ").trim();
   flavorCounts.set(key,(flavorCounts.get(key)||0)+Number(o.quantity||0));
  });
+ offlineSales.filter(s=>allowed.has(monthKey(s.sold_on))&&s.flavor).forEach(s=>{
+  const key=String(s.flavor).trim();
+  flavorCounts.set(key,(flavorCounts.get(key)||0)+Number(s.quantity||0));
+ });
  const ranked=[...flavorCounts].sort((a,b)=>b[1]-a[1]);
  if(!ranked.length)$("trendFlavors").textContent="No completed custom orders with flavor quantities in this period.";
  else renderTable($("trendFlavors"),["Flavor","Completed Quantity"],ranked.map(([name,n])=>[name,String(n)]));
@@ -327,10 +331,47 @@ $("trendRange").addEventListener("change",renderTrends);
 function renderTransactions(){
  const lines=[
   ...payments.map(p=>({date:p.paid_on,type:p.kind==="refund"?"Refund":"Payment",amount:p.kind==="refund"?-Number(p.amount):Number(p.amount),detail:p.order_kind+" #"+p.order_id+(p.note?" | "+p.note:"")})),
-  ...expenses.map(e=>({date:e.expense_date,type:"Expense",amount:-Number(e.amount),detail:e.category+(e.note?" | "+e.note:"")}))
+  ...expenses.map(e=>({date:e.expense_date,type:"Expense",amount:-Number(e.amount),detail:e.category+(e.note?" | "+e.note:"")})),
+  ...offlineSales.map(s=>({date:s.sold_on,type:"In-Person Sale",amount:Number(s.amount_received),detail:s.source+(s.event_name?" | "+s.event_name:"")+" | "+s.quantity+" sold"+(s.flavor?" | "+s.flavor:"")+" | "+s.payment_method}))
  ].sort((a,b)=>b.date.localeCompare(a.date));
  renderTable($("financeTransactions"),["Date","Type","Amount","Details"],lines.map(l=>[l.date,l.type,money(l.amount),l.detail]));
 }
+// Private in-person sales entry. Existing online orders remain separate.
+const offlineModal=$("offlineSaleModal");
+$("addOfflineSale").addEventListener("click",()=>{
+ $("offlineSaleForm").reset();
+ $("offlineSoldOn").value=dateInET();
+ $("offlineSaleMessage").textContent="";
+ modal(offlineModal,true);
+});
+$("offlineSaleClose").addEventListener("click",()=>modal(offlineModal,false));
+offlineModal.addEventListener("click",e=>{if(e.target===offlineModal)modal(offlineModal,false);});
+$("offlineSaleForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=$("offlineSubmit");
+ const date=$("offlineSoldOn").value;
+ const qty=Number($("offlineQuantity").value);
+ const amount=Number($("offlineAmount").value);
+ if(!date||!Number.isInteger(qty)||qty<1||!Number.isFinite(amount)||amount<0){
+   $("offlineSaleMessage").textContent="Enter a valid date, quantity and received amount.";
+   return;
+ }
+ button.disabled=true;
+ try{
+  const {error}=await supabaseClient.from("offline_sales").insert({
+   sold_on:date, source:$("offlineSource").value,
+   event_name:$("offlineEvent").value.trim()||null,
+   flavor:$("offlineFlavor").value.trim()||null,
+   quantity:qty,amount_received:amount,
+   payment_method:$("offlineMethod").value,
+   notes:$("offlineNotes").value.trim()||null
+  });
+  if(error)throw error;
+  modal(offlineModal,false);
+  await load();
+ }catch(error){showError($("offlineSaleMessage"),error);}
+ finally{button.disabled=false;}
+});
 const timer=setInterval(()=>{
  if($("dashboardWrapper").hidden)return;
  clearInterval(timer);load();
