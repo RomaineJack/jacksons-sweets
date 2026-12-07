@@ -3750,3 +3750,16 @@ body .lightbox.gallery-experience-open img { max-height: 78vh; }
 /* Sales entry remains part of the existing private dashboard styling. */
 #offlineSaleModal .dashboard-modal-card { width:min(560px,100%); }
 #offlineSaleModal .finance-note { line-height:1.5; }
+
+/* Manual calendar events */
+.calendar-manual-event {
+ background:#e4f5f3;
+ border-left:3px solid #168e88;
+ color:#175c5a;
+}
+#manualEventModal .calendar-modal-card { width:min(560px,100%); }
+#manualEventMessage:not(:empty) { color:#a43e60; }
+#deleteManualEvent { color:#9b1c45; border:1px solid #e9bbca; }
+@media(max-width:650px) {
+ #orderCalendarSection .dashboard-section-header { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+}
