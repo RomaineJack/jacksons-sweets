@@ -3763,3 +3763,7 @@ body .lightbox.gallery-experience-open img { max-height: 78vh; }
 @media(max-width:650px) {
  #orderCalendarSection .dashboard-section-header { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
 }
+
+/* Direct calendar order entry */
+#calendarOrderModal .calendar-modal-card { width:min(560px,100%); }
+#calendarOrderMessage:not(:empty) { color:#a43e60; }
