@@ -569,7 +569,7 @@
 
 
         <section class="dashboard-panel dashboard-view" data-dashboard-section="calendar" id="orderCalendarSection">
-           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><div class="finance-actions"><button type="button" id="addCalendarOrder" class="button primary-button" onclick="var m=document.getElementById('calendarOrderModal');if(m){m.classList.add('active');m.style.display='flex';var d=document.getElementById('calendarOrderDate'),c=document.getElementById('calDate');if(d&amp;&amp;c&amp;&amp;c.value)d.value=c.value;var name=document.getElementById('calendarOrderCustomer');if(name)name.focus();}">Add Order</button><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div></div>
+           <div class="dashboard-section-header"><div><p class="eyebrow">Pickup and delivery</p><h2>Order Calendar</h2></div><div class="finance-actions"><a href="#calendarOrderModal" id="addCalendarOrder" class="button primary-button">Add Order</a><button type="button" id="addManualEvent" class="button primary-button">Add Event</button></div></div>
            <div class="calendar-toolbar">
              <div class="calendar-controls"><button type="button" id="calPrev">Previous</button><button type="button" id="calToday">Today</button><button type="button" id="calNext">Next</button></div>
              <label>Jump to date <input type="date" id="calDate" aria-label="Jump to date"></label>
